@@ -1,0 +1,34 @@
+# Both ports are published on 127.0.0.1 only.
+services:
+  backend:
+    build: { context: ., dockerfile: docker/backend.Dockerfile }
+    ports: ["127.0.0.1:8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BACKEND_HOST: 0.0.0.0
+      DEVPILOT_API_TOKEN: ${DEVPILOT_API_TOKEN:?set DEVPILOT_API_TOKEN in .env}
+      OLLAMA_BASE_URL: ${COMPOSE_OLLAMA_URL:-http://host.docker.internal:11434}
+      # Running tests would need the Docker socket, which is root on the host.
+      EXECUTION_BACKEND: disabled
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["devpilot-data:/app/workspace"]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args: { NEXT_PUBLIC_API_URL: "http://localhost:8000" }
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [backend]
+
+  # Optional: `docker compose --profile ollama up` with COMPOSE_OLLAMA_URL=http://ollama:11434
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    volumes: ["ollama-models:/root/.ollama"]
+
+volumes:
+  devpilot-data:
+  ollama-models:
