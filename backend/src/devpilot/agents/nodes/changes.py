@@ -31,6 +31,29 @@ def check_allowed(kind: str, edit: FileEdit) -> None:
         raise ValidationFailed(f"Test generation may only change test files, not {edit.path}")
 
 
+def reindent(content: str, search: str, replacement: str) -> str:
+    """Fit a replacement to the indentation of a one-line `search` that omitted it.
+
+    Small models copy a line without its leading whitespace. The first new line then
+    lands after the whitespace already in the file, but the following ones do not.
+    """
+    before = content[: content.index(search)]
+    indent = before[before.rfind("\n") + 1 :]
+    if not indent or indent.strip() or "\n" in search.rstrip("\n"):
+        return replacement
+    if replacement.startswith(indent):  # written as whole lines: don't indent twice
+        return replacement[len(indent) :]
+    first, *rest = replacement.split("\n")
+    body = [line for line in rest if line.strip()]
+    if not body:
+        return replacement
+    opens_block = first.rstrip().endswith((":", "{", "(", "["))
+    nested = len(body[0]) - len(body[0].lstrip()) > len(indent)
+    if all(line.startswith(indent) for line in body) and (nested or not opens_block):
+        return replacement  # the following lines are already indented for this file
+    return "\n".join([first, *(indent + line if line.strip() else line for line in rest)])
+
+
 class ChangeNodes:
     def __init__(self, deps: Deps, db: Database) -> None:
         self.deps = deps
@@ -94,7 +117,8 @@ class ChangeNodes:
                     raise ValidationFailed(
                         f"{edit.path}: search text must occur exactly once: {item.search[:80]!r}"
                     )
-                content = content.replace(item.search, item.replace)
+                replacement = reindent(content, item.search, item.replace)
+                content = content.replace(item.search, replacement)
         if "[REDACTED]" in content:
             raise ValidationFailed(f"{edit.path}: contains a redaction placeholder")
         tool = "update_file" if exists else "create_file"
