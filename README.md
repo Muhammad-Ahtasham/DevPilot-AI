@@ -211,9 +211,10 @@ without adding real user authentication and TLS.
 ## Current limitations
 
 - **Not yet tried against real GitHub.** All tests and the demo use local fakes.
-- **Barely tried with a real model.** With `qwen2.5-coder:7b` on CPU, a repository question and
-  a security scan of the sample repository worked, at about 5 minutes each. A real-model bug
-  fix has not yet succeeded. Expect to tune prompts for your model.
+- **Barely tried with a real model.** With `qwen2.5-coder:7b` on CPU and the tiny sample
+  repository, a question and a security scan took about 5 minutes each, and a one-function bug
+  fix reached approval in about 20 minutes on its second try. Expect to tune prompts for your
+  model, and to raise `TASK_TIMEOUT` on slow machines.
 - **The Docker sandbox and Docker Compose files have not been built or run.**
 - The test suite has been run on Python 3.14 (Windows), not on 3.12 or Linux.
 - Workflows are fixed graphs: the model writes content but does not choose which tools to
